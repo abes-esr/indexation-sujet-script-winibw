@@ -85,7 +85,7 @@ Sub AssistantRameauNavigateur()
 		MsgBox  titres 
 
 		' Construit et lance l'url dans le navifateur par defaut du poste
-		url ="https://indexation-sujet.sudoc.fr/api/v1/rameau?docId="+PPN_aindexer+"&Title="+ indexationSujetencodeURL1(titres)+"&Summary="+ indexationSujetencodeURL1(resumee)+"&models=victor3_chain,victor1_concept,victor2&aggregationType=intersection2models,llm&subjectsMaxCount="+ indexationSujetresultCount+"&Agent="+agent+"&Format=html"
+		url ="https://indexation-sujet.sudoc.fr/api/v1/rameau?docId="+PPN_aindexer+"&Title="+ indexationSujetencodeURL1(titres)+"&Summary="+ indexationSujetencodeURL1(resumee)+"&models=chains_e5-large_fr_only_mono,concepts_allMin_fr_only_mono,concepts_distiluse_fr_only_mono&aggregationType=intersection2models,llm&subjectsMaxCount="+ indexationSujetresultCount+"&Agent="+agent+"&Format=html"
 		Application.ShellExecute url, 5, "open", ""
 	    	
 		
@@ -145,7 +145,7 @@ Sub AssistantRameau()
 		js=js & "PPN_aindexer = encodeURIComponent('" & PPN_aindexer & "');"
 		js=js & "subjectsMaxCount = encodeURIComponent('" &  indexationSujetresultCount & "');"
 		js=js & "error_srv= '';"
-		js=js & "url ='https://indexation-sujet.sudoc.fr/api/v1/rameau?docId='+PPN_aindexer+'&Title='+titre+'&Summary='+abstract+'&models=victor3_chain,victor1_concept,victor2&aggregationType=intersection2models,llm&subjectsMaxCount='+subjectsMaxCount+'&Agent='+agent+'&Format=text';"
+		js=js & "url ='https://indexation-sujet.sudoc.fr/api/v1/rameau?docId='+PPN_aindexer+'&Title='+titre+'&Summary='+abstract+'&models=chains_e5-large_fr_only_mono,concepts_allMin_fr_only_mono,concepts_distiluse_fr_only_mono&aggregationType=intersection2models,llm&subjectsMaxCount='+subjectsMaxCount+'&Agent='+agent+'&Format=text';"
 		js=js & " try { "
 		js=js & "xhr.open('GET', url,false); "
 		js=js & "xhr.setRequestHeader('Content-Type','application/x-www-form-urlencoded; charset=ISO-8859-1'); "
