@@ -26,7 +26,7 @@ Il permet aux catalogueurs d'extraire automatiquement les métadonnées d'une no
    - Récupération du résumé à partir du texte actuellement sélectionné à l'écran.
 
 2. **Nettoyage automatique des zones RAMEAU :**
-   - La fonction `z606withoutDollarsax` assainit les zones `606` existantes en supprimant les sous-zones `$a` et `$x` redondantes lorsqu'un identifiant d'autorité `$3` est présent.
+   - La fonction `NettoyageRameau` assainit les zones `606` existantes en supprimant les sous-zones `$a` et `$x` redondantes lorsqu'un identifiant d'autorité `$3` est présent.
 
 3. **Double mode d'interrogation du Hub IdRef :**
    - **Mode Navigateur (`AssistantRameauNavigateur`) :** Ouvre la réponse structurée en HTML dans le navigateur par défaut du poste.
@@ -63,7 +63,7 @@ Il permet aux catalogueurs d'extraire automatiquement les métadonnées d'une no
 | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
 | `SanitizeJSString(str)`          | Assainit et échappe les caractères spéciaux, guillemets et retours à la ligne pour éviter toute erreur d'exécution dans JScript. |
 | `getTagDollar(tag, dollar)`      | Extrait la valeur d'une sous-zone spécifique (ex: `$a`) d'une zone Unimarc (ex: `200`).                                          |
-| `z606withoutDollarsax()`         | Traite la hiérarchie des zones `606` pour supprimer `$a` et `$x` si la zone comporte un `$3`.                                    |
+| `NettoyageRameau()`         | Traite la hiérarchie des zones `606` pour supprimer `$a` et `$x` si la zone comporte un `$3`.                                    |
 | `AssistantRameauNavigateur()`    | Prépare l'URL d'appel avec les paramètres encodés et l'ouvre dans le navigateur web par défaut.                                  |
 | `AssistantRameau()` | Effectue un appel synchrone sécurisé via `WinHttp.WinHttpRequest.5.1` et insère le résultat dans la notice.                      |
 

@@ -46,7 +46,7 @@ Sub indexationSujetLetitbe()
 End Sub
 
 
-Sub z606withoutDollarsax()
+Sub NettoyageRameau()
 ' Supprime tous les $a et $x des lignes ayant un $3 par ailleurs :
 ' . les 606
 ' . les lignes sans 606 commençant par $3 (= les concepts à employer comme subdivision seulement)
