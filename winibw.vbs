@@ -46,6 +46,40 @@ Sub indexationSujetLetitbe()
 End Sub
 
 
+Sub z606withoutDollarsax()
+' Supprime tous les $a et $x des 606 ayant un $3 par ailleurs
+' Les lignes commençant par $3 (= les concepts à employer comme subdivision seulement) ne sont pas traitées :
+' c'est voulu, elles sont censées être déplacées à la fin d'une ligne 606
+	if Application.ActiveWindow.title is nothing then
+		Application.ActiveWindow.Command "mod", False
+	Else
+		Dim niveau, retrait, occurrence, zone, sousZones, n, nouvelleZone
+
+		retrait = ""
+		For niveau = 0 To 5			' Affichage hiérarchisé : un retrait supplémentaire pour chaque niveau enfant
+			For occurrence = 0 To 99		' Simple garde-fou : on sort dès qu'il n'y a plus de 606 à ce niveau
+				Application.ActiveWindow.title.startOfBuffer (false)
+				zone = Application.ActiveWindow.title.findTag(retrait & "606", occurrence, true, true, false)
+				if zone = "" then Exit For
+
+				if InStr(zone,"$3") > 0 AND (InStr(zone,"$a") > 0 OR InStr(zone,"$x") > 0) then
+					sousZones = Split(zone,"$")
+					nouvelleZone = sousZones(0)		' Etiquette et indicateurs, retrait compris
+					For n = 1 To UBound(sousZones)
+						if InStr(sousZones(n),"a") <> 1 AND InStr(sousZones(n),"x") <> 1 then
+							nouvelleZone = nouvelleZone & "$" & sousZones(n)
+						end if
+					Next
+					' findTag a sélectionné la ligne : insertText la remplace
+					Application.ActiveWindow.title.insertText(nouvelleZone)
+				end if
+			Next
+			retrait = retrait & "   "		' Trois espaces par niveau de la hiérarchie
+		Next
+		Application.ActiveWindow.title.endOfBuffer (false)
+	End If
+End Sub
+
 Sub AssistantRameauNavigateur()
 ' Renvoie les suggestions dans une page web, extérieure à WinIBW
 	if Application.ActiveWindow.title is nothing then
