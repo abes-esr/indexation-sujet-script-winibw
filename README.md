@@ -27,10 +27,11 @@ Il permet aux catalogueurs d'extraire automatiquement les métadonnées d'une no
 
 2. **Nettoyage automatique des zones RAMEAU :**
    - La fonction `NettoyageRameau` assainit les zones `606` existantes en supprimant les sous-zones `$a` et `$x` redondantes lorsqu'un identifiant d'autorité `$3` est présent.
+   - Elle traite aussi les lignes sans `606` qui commencent par `$3` (concepts à employer uniquement en subdivision).
 
 3. **Double mode d'interrogation du Hub IdRef :**
    - **Mode Navigateur (`AssistantRameauNavigateur`) :** Ouvre la réponse structurée en HTML dans le navigateur par défaut du poste.
-   - **Mode Intégré (`AssistantRameau`) :** Effectue une requête HTTP en arrière-plan et insère directement les propositions sous forme de texte au bas de la notice dans WinIBW.
+   - **Mode Intégré (`AssistantRameau`) :** Effectue une requête HTTP en arrière-plan et insère directement les propositions sous forme de texte au bas de la notice dans WinIBW. En cas d'erreur ou d'absence de suggestion, un message s'affiche et la notice n'est pas modifiée.
 
 ---
 
@@ -38,14 +39,14 @@ Il permet aux catalogueurs d'extraire automatiquement les métadonnées d'une no
 
 ```
 ┌─────────────────────────┐          ┌──────────────────────────────────┐
-│   Notice WinIBW         │          │  API Hub IdRef (ABES)            │
-│   (Sudoc / Unimarc)     │          │  https://hub-rdftotal.idref.fr   │
+│   Notice WinIBW         │          │  API Indexation sujet (ABES)     │
+│   (Sudoc / Unimarc)     │          │ https://indexation-sujet.sudoc.fr│
 └────────────┬────────────┘          └────────────────┬─────────────────┘
              │                                        │
              │  1. Extraction (PPN, Agent, Titre)     │
-             │  2. Sanitize & Encoding UTF-8          │
+             │  2. Encodage UTF-8 des paramètres      │
              ├───────────────────────────────────────►│
-             │     Requête HTTP GET (WinHttp)         │
+             │     Requête HTTPS GET                  │
              │                                        │
              │  3. Retour des propositions RAMEAU     │
              │◄───────────────────────────────────────┤
@@ -59,25 +60,26 @@ Il permet aux catalogueurs d'extraire automatiquement les métadonnées d'une no
 
 ## 🛠 Fonctions du Script
 
-| Fonction / Procédure             | Description                                                                                                                      |
-| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| `SanitizeJSString(str)`          | Assainit et échappe les caractères spéciaux, guillemets et retours à la ligne pour éviter toute erreur d'exécution dans JScript. |
-| `getTagDollar(tag, dollar)`      | Extrait la valeur d'une sous-zone spécifique (ex: `$a`) d'une zone Unimarc (ex: `200`).                                          |
-| `NettoyageRameau()`         | Traite la hiérarchie des zones `606` pour supprimer `$a` et `$x` si la zone comporte un `$3`.                                    |
-| `AssistantRameauNavigateur()`    | Prépare l'URL d'appel avec les paramètres encodés et l'ouvre dans le navigateur web par défaut.                                  |
-| `AssistantRameau()` | Effectue un appel synchrone sécurisé via `WinHttp.WinHttpRequest.5.1` et insère le résultat dans la notice.                      |
+| Fonction / Procédure            | Description                                                                                                                       |
+| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `NettoyageRameau()`             | Supprime les `$a` et `$x` des zones `606`, et des lignes sans `606` commençant par `$3`, lorsqu'elles comportent un `$3`.         |
+| `AssistantRameauNavigateur()`   | Ouvre les suggestions dans le navigateur web par défaut. Un résumé trop long pour une adresse web est raccourci, avec un message. |
+| `AssistantRameau()`             | Appelle l'API et insère les suggestions au bas de la notice, ou affiche un message s'il n'y en a pas.                             |
+| `indexationSujetconstruitURL()` | Fonction interne : construit l'adresse d'appel à l'API (PPN, agent, titre, résumé), commune aux deux assistants.                  |
+| `indexationSujetappelleAPI()`   | Fonction interne : appelle l'API et renvoie les suggestions, ou un message expliquant pourquoi il n'y en a pas.                   |
+| `indexationSujetgetTagDollar()` | Fonction interne : extrait une sous-zone (ex : `$a`) d'une zone Unimarc (ex : `200`).                                             |
+| `indexationSujetjoindre()`      | Fonction interne : assemble les morceaux du titre avec une ponctuation correcte.                                                  |
+| `indexationSujetencodeURL1()`   | Fonction interne : encode un texte en UTF-8 pour le passer dans une adresse web.                                                  |
+| `indexationSujetLetitbe()`      | Procédure vide qui contourne un bug de WinIBW. À conserver lors du copier-coller.                                                 |
 
 ---
 
 ## 🔒 Sécurité & Bonnes Pratiques
 
-Cette version sécurisée du script intègre plusieurs améliorations importantes par rapport aux implémentations VBScript historiques :
-
-- **Transport Chiffré (HTTPS) :** Toutes les communications avec l'API ABES transitent par le protocole sécurisé TLS/HTTPS (`https://hub-rdftotal.idref.fr`).
-- **Utilisation de `WinHttp` :** Utilisation de l'API système Windows `WinHttp.WinHttpRequest.5.1` au lieu de `Microsoft.XMLHTTP` (plus stable et plus strict sur la gestion des certificats SSL).
-- **Assainissement des données (_Sanitization_) :** Protection contre les injections ou les crashs d'interpréteur dus à la présence de guillemets, d'anti-slashes ou de retours à la ligne dans le texte sélectionné.
-- **Encodage UTF-8 :** Forçage du charset UTF-8 lors des requêtes HTTP pour préserver la qualité des caractères accentués et diacritiques.
-- **Gestion d'erreurs non intrusive :** Si l'API renvoie un statut d'erreur (ex: 500 ou problème réseau), aucun texte corrompu n'est inséré dans la notice bibliographique. L'utilisateur est informé via une pop-up d'avertissement.
+- **Transport chiffré (HTTPS) :** Les échanges avec l'API ABES passent par `https://indexation-sujet.sudoc.fr`.
+- **Encodage des paramètres :** Le titre, le résumé, le PPN et l'agent sont encodés en UTF-8. Les accents, apostrophes, `&`, guillemets, anti-slashs et retours à la ligne ne bloquent pas l'appel.
+- **Notice protégée en cas d'erreur :** Seule une réponse contenant des suggestions (au moins un `$3`) est insérée dans la notice. Une erreur réseau, une erreur du serveur ou un refus d'accès s'affiche dans une fenêtre, sans modifier la notice.
+- **Appel synchrone :** `AssistantRameau` utilise `Microsoft.XMLHTTP`. WinIBW reste figé pendant les quelques secondes que dure l'appel.
 
 ---
 
@@ -87,16 +89,24 @@ Cette version sécurisée du script intègre plusieurs améliorations importante
 
 1. Ouvrez **WinIBW**.
 2. Accédez à la gestion des scripts VBA / VBScript (ex: `Option -> Macros / Scripts`).
-3. Copiez-collez le contenu du script dans le fichier de macros utilisateur ou système (ex: `winibw.vbs` ou fichier de fonctions de l'établissement).
+3. Copiez-collez le contenu du script dans le fichier de macros utilisateur ou système (ex: `winibw.vbs` ou fichier de fonctions de l'établissement). Prenez tout, du commentaire `DEBUT DU SCRIPT` au commentaire `FIN DU SCRIPT`. Copiez bien le contenu et non le fichier : il est en UTF-8, et les accents des messages seraient mal affichés.
 
 ### 2. Variables de paramétrage
 
-Le nombre de propositions demandées aux modèles IA peut être ajusté au début du script via la variable `resultsCount` :
+Deux variables peuvent être ajustées au début du script :
 
 ```vb
-Dim resultsCount
-resultsCount = "6" ' Nombre de résultats renvoyés par modèle
+indexationSujetresultCount = "6" ' Nombre de résultats renvoyés par chaque modèle IA
+indexationSujeturlMax = 2000     ' Longueur maximale de l'adresse ouverte dans le navigateur
 ```
+
+Windows coupe les adresses au-delà de 2083 caractères : ne dépassez pas cette valeur pour `indexationSujeturlMax`.
+
+### 3. Version et règles de nommage
+
+- Le numéro de version figure dans les commentaires `DEBUT DU SCRIPT` et `FIN DU SCRIPT` : modifiez les deux à chaque nouvelle version.
+- WinIBW range les procédures par ordre alphabétique quand il enregistre les macros. Sur un poste, fiez-vous au commentaire de début pour connaître la version installée.
+- Les variables et les fonctions internes portent le préfixe `indexationSujet`, pour ne pas entrer en conflit avec les autres macros WinIBW du poste.
 
 ---
 
@@ -109,14 +119,23 @@ resultsCount = "6" ' Nombre de résultats renvoyés par modèle
    - **Directement dans WinIBW :** Exécutez `AssistantRameau`. Après quelques secondes, le résultat sera ajouté au bas de votre notice :
      ```text
      ... Suggestions :
-     - Histoire de France -- 20e siècle
-     - Politique et gouvernement -- France -- 1945-1958
+     606 ##$3027230139$aCompositeurs$2rameau
+     606 ##$3027294412$aInstruments de musique$2rameau
+     $3028646525$xDéveloppement$2rameau
      ```
+4. Gardez les suggestions utiles, puis exécutez `NettoyageRameau` pour ne conserver que les identifiants `$3` :
+   ```text
+   606 ##$3027230139$2rameau
+   606 ##$3027294412$2rameau
+   $3028646525$2rameau
+   ```
+
+Si la notice n'est pas en modification, la macro l'ouvre en modification : il faut alors la relancer.
 
 ---
 
 ## 📋 Prérequis Techniques
 
 - **Poste client :** Windows 10 / 11 avec le logiciel **WinIBW 3.x** installé.
-- **Composants Windows :** `MSScriptControl.ScriptControl` et `WinHttp.WinHttpRequest.5.1`.
-- **Réseau :** Accès HTTPS vers `hub-rdftotal.idref.fr` (Port 443 autorisé sur le pare-feu).
+- **Composants Windows :** `MSScriptControl.ScriptControl` et `Microsoft.XMLHTTP`.
+- **Réseau :** Accès HTTPS vers `indexation-sujet.sudoc.fr` (Port 443 autorisé sur le pare-feu).
